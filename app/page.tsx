@@ -992,16 +992,6 @@ function HomeContent() {
                         <ArrowRightIcon className="h-4 w-4" />
                       </Link>
                     )}
-                    {vehicle.hasDetails &&
-                      !vehicle.isSold &&
-                      vehicle.listingType !== "rent" && (
-                        <Link
-                          href={`/voitures/${vehicle.id}/estimer`}
-                          className="mt-3 inline-flex items-center justify-center rounded-lg border border-[#dce3dc] px-3 py-2 text-sm font-semibold text-[#805064] transition hover:bg-[#f7e9ef]"
-                        >
-                          Estimer le prix avec le modèle
-                        </Link>
-                      )}
                   </div>
                 </article>
               );

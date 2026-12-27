@@ -2,9 +2,7 @@ import mongoose from "mongoose";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CarPriceEstimator from "@/components/CarPriceEstimator";
-import { getCarPriceEstimateDefaults } from "@/lib/car-price-estimate-defaults";
 import connectDB from "@/lib/db";
-import type { CarPriceEstimateDefaults } from "@/lib/car-price-estimator";
 import { getEffectiveVehicleOffer } from "@/lib/vehicle-validation";
 import Vehicle from "@/models/Vehicle";
 
@@ -26,7 +24,7 @@ export default async function CarPriceEstimatePage({
     moderationStatus: { $nin: ["hidden", "pending"] },
   })
     .select(
-      "make model year mileage fuel transmission listingType dailyRentalPrice priceEstimate",
+      "make model year mileage fuel transmission fiscalPower engineCapacity carrosserie etat gouvernorat couleur listingType dailyRentalPrice priceEstimate",
     )
     .lean();
 
@@ -35,41 +33,6 @@ export default async function CarPriceEstimatePage({
   }
   if (getEffectiveVehicleOffer(vehicle).listingType === "rent") {
     notFound();
-  }
-
-  let defaults: CarPriceEstimateDefaults | null =
-    vehicle.priceEstimate ?? null;
-  let defaultsError: string | null = null;
-  if (!defaults) {
-    try {
-      defaults = await getCarPriceEstimateDefaults({
-        make: vehicle.make,
-        model: vehicle.model,
-        year: vehicle.year,
-        mileage: vehicle.mileage,
-        fuel:
-          vehicle.fuel === "Essence"
-            ? "Petrol"
-            : vehicle.fuel === "Hybride"
-              ? "Hybrid"
-              : vehicle.fuel,
-        transmission:
-          vehicle.transmission === "Manuelle"
-            ? "Manual"
-            : vehicle.transmission === "Automatique"
-              ? "Automatic"
-              : vehicle.transmission,
-      });
-      if (!defaults) {
-        defaultsError =
-          `Aucun véhicule suffisamment comparable à ${vehicle.make} ${vehicle.model} n’a été trouvé dans le CSV. ` +
-          "Les caractéristiques enregistrées dans l’annonce sont présélectionnées; renseignez les autres valeurs.";
-      }
-    } catch (error) {
-      console.error("Car price estimation defaults error:", error);
-      defaultsError =
-        "Les caractéristiques comparables du CSV n'ont pas pu être chargées. Vérifiez Python et le fichier de données.";
-    }
   }
 
   return (
@@ -94,9 +57,6 @@ export default async function CarPriceEstimatePage({
           </p>
         </header>
         <CarPriceEstimator
-          defaults={defaults}
-          defaultsError={defaultsError}
-          useExactDefaults={Boolean(vehicle.priceEstimate)}
           vehicle={{
             make: vehicle.make,
             model: vehicle.model,

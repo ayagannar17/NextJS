@@ -39,6 +39,20 @@ const emptyForm: VehicleInput = {
   mileage: 0,
   fuel: "Essence",
   transmission: "Manuelle",
+  fiscalPower: null,
+  engineCapacity: null,
+  carrosserie: null,
+  etat: null,
+  gouvernorat: null,
+  couleur: null,
+  optJantesAlu: false,
+  optCamera: false,
+  optGps: false,
+  optCuir: false,
+  optToitOuvrant: false,
+  optPremiereMain: false,
+  optImporteFcr: false,
+  optCarnetEntretien: false,
   listingType: "sale",
   price: 0,
   dailyRentalPrice: null,
@@ -58,6 +72,9 @@ export default function VehicleManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [estimating, setEstimating] = useState(false);
+  const [estimatedPrice, setEstimatedPrice] = useState<number | null>(null);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
   const [seedingDemo, setSeedingDemo] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -113,6 +130,78 @@ export default function VehicleManager() {
     setEditingId(null);
     setFormError(null);
     setNotice(null);
+    setEstimatedPrice(null);
+    setEstimateError(null);
+  };
+
+  const estimateFormPrice = async () => {
+    if (formData.fiscalPower === null || formData.engineCapacity === null) {
+      setEstimateError("Renseignez la puissance fiscale et la cylindrée.");
+      return;
+    }
+
+    setEstimating(true);
+    setEstimatedPrice(null);
+    setEstimateError(null);
+    try {
+      const response = await fetch("/api/estimation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          marque: formData.make,
+          modele: formData.model,
+          annee: formData.year,
+          kilometrage_km: formData.mileage,
+          carburant:
+            formData.fuel === "Essence"
+              ? "Essence"
+              : formData.fuel === "Diesel"
+                ? "Diesel"
+                : formData.fuel === "Hybride"
+                  ? "Hybride"
+                  : "Electrique",
+          boite_vitesses:
+            formData.transmission === "Automatique"
+              ? "Automatique"
+              : "Manuelle",
+          puissance_fiscale_cv: formData.fiscalPower,
+          cylindree_l: formData.engineCapacity,
+          carrosserie: formData.carrosserie,
+          etat: formData.etat,
+          gouvernorat: formData.gouvernorat,
+          couleur: formData.couleur,
+          opt_jantes_alu: formData.optJantesAlu,
+          opt_camera: formData.optCamera,
+          opt_gps: formData.optGps,
+          opt_cuir: formData.optCuir,
+          opt_toit_ouvrant: formData.optToitOuvrant,
+          opt_premiere_main: formData.optPremiereMain,
+          opt_importe_fcr: formData.optImporteFcr,
+          opt_carnet_entretien: formData.optCarnetEntretien,
+        }),
+      });
+      const result: { prix_dt?: number; message?: string } =
+        await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Impossible d’estimer le prix.");
+      }
+      if (
+        typeof result.prix_dt !== "number" ||
+        !Number.isFinite(result.prix_dt) ||
+        result.prix_dt <= 0
+      ) {
+        throw new Error("Le service a renvoyé un prix invalide.");
+      }
+      setEstimatedPrice(result.prix_dt);
+    } catch (error) {
+      setEstimateError(
+        error instanceof Error
+          ? error.message
+          : "Impossible d’estimer le prix.",
+      );
+    } finally {
+      setEstimating(false);
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -163,6 +252,20 @@ export default function VehicleManager() {
       mileage: vehicle.mileage,
       fuel: vehicle.fuel,
       transmission: vehicle.transmission,
+      fiscalPower: vehicle.fiscalPower ?? null,
+      engineCapacity: vehicle.engineCapacity ?? null,
+      carrosserie: vehicle.carrosserie ?? null,
+      etat: vehicle.etat ?? null,
+      gouvernorat: vehicle.gouvernorat ?? null,
+      couleur: vehicle.couleur ?? null,
+      optJantesAlu: vehicle.optJantesAlu ?? false,
+      optCamera: vehicle.optCamera ?? false,
+      optGps: vehicle.optGps ?? false,
+      optCuir: vehicle.optCuir ?? false,
+      optToitOuvrant: vehicle.optToitOuvrant ?? false,
+      optPremiereMain: vehicle.optPremiereMain ?? false,
+      optImporteFcr: vehicle.optImporteFcr ?? false,
+      optCarnetEntretien: vehicle.optCarnetEntretien ?? false,
       listingType: vehicle.listingType ?? "sale",
       price: vehicle.price,
       dailyRentalPrice: vehicle.dailyRentalPrice ?? null,
@@ -173,6 +276,8 @@ export default function VehicleManager() {
     setEditingId(vehicle.id);
     setFormError(null);
     setNotice(null);
+    setEstimatedPrice(null);
+    setEstimateError(null);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -633,6 +738,141 @@ export default function VehicleManager() {
                   ))}
                 </select>
               </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm font-medium text-[#394740]">
+                Puissance fiscale (CV)
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={formData.fiscalPower ?? ""}
+                  onChange={(event) =>
+                    setFormData({
+                      ...formData,
+                      fiscalPower:
+                        event.target.value === ""
+                          ? null
+                          : Number(event.target.value),
+                    })
+                  }
+                  className={inputClassName}
+                  placeholder="Ex. 6"
+                />
+              </label>
+              <label className="text-sm font-medium text-[#394740]">
+                Cylindrée (litres)
+                <input
+                  type="number"
+                  min={0.1}
+                  max={20}
+                  step={0.1}
+                  value={formData.engineCapacity ?? ""}
+                  onChange={(event) =>
+                    setFormData({
+                      ...formData,
+                      engineCapacity:
+                        event.target.value === ""
+                          ? null
+                          : Number(event.target.value),
+                    })
+                  }
+                  className={inputClassName}
+                  placeholder="Ex. 1.2"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {([
+                ["carrosserie", "Carrosserie", "Ex. Compacte"],
+                ["etat", "État", "Ex. Avec kilométrage"],
+                ["gouvernorat", "Gouvernorat", "Ex. Tunis"],
+                ["couleur", "Couleur", "Ex. Blanc"],
+              ] as const).map(([field, label, placeholder]) => (
+                <label key={field} className="text-sm font-medium text-[#394740]">
+                  {label}
+                  <input
+                    value={formData[field] ?? ""}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        [field]: event.target.value.trim() || null,
+                      })
+                    }
+                    className={inputClassName}
+                    placeholder={placeholder}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <fieldset className="grid gap-2 sm:grid-cols-2">
+              <legend className="mb-1 text-sm font-medium text-[#394740]">
+                Options
+              </legend>
+              {([
+                ["optJantesAlu", "Jantes alu"],
+                ["optCamera", "Caméra"],
+                ["optGps", "GPS"],
+                ["optCuir", "Cuir"],
+                ["optToitOuvrant", "Toit ouvrant"],
+                ["optPremiereMain", "Première main"],
+                ["optImporteFcr", "Importé FCR"],
+                ["optCarnetEntretien", "Carnet d’entretien"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="flex items-center gap-2 text-sm text-[#394740]">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData[field])}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        [field]: event.target.checked,
+                      })
+                    }
+                    className="h-4 w-4 accent-[#965d72]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+
+            <div className="rounded-xl border border-[#e7ebe7] bg-[#fbfcfa] p-3.5">
+              <button
+                type="button"
+                onClick={() => void estimateFormPrice()}
+                disabled={estimating}
+                className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#965d72] px-3 text-sm font-semibold text-white transition hover:bg-[#754354] disabled:cursor-wait disabled:opacity-60"
+              >
+                {estimating ? "Estimation en cours…" : "Proposer un prix estimé"}
+              </button>
+              {estimateError && (
+                <p role="alert" className="mt-2 text-sm text-red-700">
+                  {estimateError}
+                </p>
+              )}
+              {estimatedPrice !== null && (
+                <div role="status" className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-[#805064]">
+                    {formatNumber(Math.round(estimatedPrice))} DT
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        price: Math.max(1, Math.round(estimatedPrice)),
+                      })
+                    }
+                    className="rounded-lg border border-[#dce3dc] bg-white px-3 py-2 text-xs font-semibold text-[#805064] transition hover:bg-[#f7e9ef]"
+                  >
+                    Utiliser ce prix
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

@@ -15,6 +15,7 @@ type VehicleRecord = VehicleInput & {
   sellerEmail: string;
   demoKey?: string;
   priceEstimate?: CarPriceEstimateDefaults;
+  estimatedPrice?: number;
   soldByPurchaseRequestId?: mongoose.Types.ObjectId;
   rentalReservations: {
     bookingId: mongoose.Types.ObjectId;
@@ -100,6 +101,30 @@ const VehicleSchema = new Schema<VehicleRecord>(
       required: true,
       enum: vehicleTransmissions,
     },
+    fiscalPower: {
+      type: Number,
+      min: 1,
+      max: 100,
+      default: null,
+    },
+    engineCapacity: {
+      type: Number,
+      min: 0.1,
+      max: 20,
+      default: null,
+    },
+    carrosserie: { type: String, maxlength: 50, default: null },
+    etat: { type: String, maxlength: 50, default: null },
+    gouvernorat: { type: String, maxlength: 50, default: null },
+    couleur: { type: String, maxlength: 50, default: null },
+    optJantesAlu: { type: Boolean, default: false },
+    optCamera: { type: Boolean, default: false },
+    optGps: { type: Boolean, default: false },
+    optCuir: { type: Boolean, default: false },
+    optToitOuvrant: { type: Boolean, default: false },
+    optPremiereMain: { type: Boolean, default: false },
+    optImporteFcr: { type: Boolean, default: false },
+    optCarnetEntretien: { type: Boolean, default: false },
     listingType: {
       type: String,
       required: true,
@@ -123,6 +148,12 @@ const VehicleSchema = new Schema<VehicleRecord>(
     imageUrl: { type: String, trim: true, maxlength: 2048, default: "" },
     demoKey: { type: String, trim: true, maxlength: 50 },
     priceEstimate: { type: CarPriceEstimateSchema, default: undefined },
+    estimatedPrice: {
+      type: Number,
+      min: 1,
+      max: 100_000_000,
+      default: null,
+    },
     soldByPurchaseRequestId: {
       type: Schema.Types.ObjectId,
       ref: "PurchaseRequest",

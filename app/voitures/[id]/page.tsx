@@ -55,7 +55,7 @@ export default async function VehicleDetailsPage({
     moderationStatus: { $nin: ["hidden", "pending"] },
   })
     .select(
-      "make model year mileage fuel transmission listingType price dailyRentalPrice location description imageUrl demoKey priceEstimate createdAt sellerEmail rentalReservations moderationStatus soldByPurchaseRequestId",
+      "make model year mileage fuel transmission fiscalPower engineCapacity listingType price dailyRentalPrice location description imageUrl demoKey priceEstimate createdAt sellerEmail rentalReservations moderationStatus soldByPurchaseRequestId",
     )
     .lean();
 
@@ -77,7 +77,7 @@ export default async function VehicleDetailsPage({
     if (hasAcceptedPurchase || hasConfirmedRental) {
       vehicle = await Vehicle.findById(id)
         .select(
-          "make model year mileage fuel transmission listingType price dailyRentalPrice location description imageUrl demoKey priceEstimate createdAt sellerEmail rentalReservations moderationStatus soldByPurchaseRequestId",
+          "make model year mileage fuel transmission fiscalPower engineCapacity listingType price dailyRentalPrice location description imageUrl demoKey priceEstimate createdAt sellerEmail rentalReservations moderationStatus soldByPurchaseRequestId",
         )
         .lean();
     }
@@ -352,6 +352,8 @@ export default async function VehicleDetailsPage({
                   mileage: vehicle.mileage,
                   fuel: vehicle.fuel,
                   transmission: vehicle.transmission,
+                  fiscalPower: vehicle.fiscalPower,
+                  engineCapacity: vehicle.engineCapacity,
                   priceEstimate: vehicle.priceEstimate,
                 }}
               />

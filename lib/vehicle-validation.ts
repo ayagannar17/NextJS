@@ -16,6 +16,20 @@ export type VehicleInput = {
   mileage: number;
   fuel: (typeof vehicleFuels)[number];
   transmission: (typeof vehicleTransmissions)[number];
+  fiscalPower?: number | null;
+  engineCapacity?: number | null;
+  carrosserie?: string | null;
+  etat?: string | null;
+  gouvernorat?: string | null;
+  couleur?: string | null;
+  optJantesAlu?: boolean;
+  optCamera?: boolean;
+  optGps?: boolean;
+  optCuir?: boolean;
+  optToitOuvrant?: boolean;
+  optPremiereMain?: boolean;
+  optImporteFcr?: boolean;
+  optCarnetEntretien?: boolean;
   listingType: (typeof vehicleListingTypes)[number];
   price: number | null;
   dailyRentalPrice: number | null;
@@ -95,6 +109,28 @@ export function parseVehicleInput(input: unknown): VehicleInputResult {
     typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
   const year = Number(body.year);
   const mileage = Number(body.mileage);
+  const fiscalPower =
+    body.fiscalPower === "" ||
+    body.fiscalPower === null ||
+    body.fiscalPower === undefined
+      ? null
+      : Number(body.fiscalPower);
+  const engineCapacity =
+    body.engineCapacity === "" ||
+    body.engineCapacity === null ||
+    body.engineCapacity === undefined
+      ? null
+      : Number(body.engineCapacity);
+  const textField = (name: string) =>
+    typeof body[name] === "string" && body[name].trim()
+      ? body[name].trim()
+      : null;
+  const boolField = (name: string) =>
+    typeof body[name] === "boolean" ? body[name] : false;
+  const carrosserie = textField("carrosserie");
+  const etat = textField("etat");
+  const gouvernorat = textField("gouvernorat");
+  const couleur = textField("couleur");
   let listingType =
     body.listingType === undefined
       ? "sale"
@@ -166,6 +202,26 @@ export function parseVehicleInput(input: unknown): VehicleInputResult {
     return {
       success: false,
       message: "Veuillez choisir une transmission valide.",
+    };
+  }
+  if (
+    fiscalPower !== null &&
+    (!Number.isFinite(fiscalPower) || fiscalPower < 1 || fiscalPower > 100)
+  ) {
+    return {
+      success: false,
+      message: "La puissance fiscale doit être comprise entre 1 et 100 CV.",
+    };
+  }
+  if (
+    engineCapacity !== null &&
+    (!Number.isFinite(engineCapacity) ||
+      engineCapacity < 0.1 ||
+      engineCapacity > 20)
+  ) {
+    return {
+      success: false,
+      message: "La cylindrée doit être comprise entre 0,1 et 20 litres.",
     };
   }
   if (!listingType) {
@@ -245,6 +301,20 @@ export function parseVehicleInput(input: unknown): VehicleInputResult {
       mileage,
       fuel: body.fuel,
       transmission: body.transmission,
+      fiscalPower,
+      engineCapacity,
+      carrosserie,
+      etat,
+      gouvernorat,
+      couleur,
+      optJantesAlu: boolField("optJantesAlu"),
+      optCamera: boolField("optCamera"),
+      optGps: boolField("optGps"),
+      optCuir: boolField("optCuir"),
+      optToitOuvrant: boolField("optToitOuvrant"),
+      optPremiereMain: boolField("optPremiereMain"),
+      optImporteFcr: boolField("optImporteFcr"),
+      optCarnetEntretien: boolField("optCarnetEntretien"),
       listingType,
       price: includesSale ? price : null,
       dailyRentalPrice: includesRental ? dailyRentalPrice : null,

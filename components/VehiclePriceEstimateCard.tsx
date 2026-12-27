@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  isCarPriceEstimateResult,
-  type CarMarketEstimateInput,
-  type CarPriceEstimateDefaults,
-  type CarPriceEstimateResult,
-} from "@/lib/car-price-estimator";
+import type { CarPriceEstimateDefaults } from "@/lib/car-price-estimator";
 
 type VehiclePriceEstimateCardProps = {
   vehicle: {
@@ -16,30 +11,27 @@ type VehiclePriceEstimateCardProps = {
     mileage: number;
     fuel: string;
     transmission: string;
+    fiscalPower?: number | null;
+    engineCapacity?: number | null;
     priceEstimate?: CarPriceEstimateDefaults;
   };
 };
 
 const fuelDefaults: Record<string, string> = {
-  Essence: "Petrol",
+  Essence: "Essence",
   Diesel: "Diesel",
-  Hybride: "Hybrid",
+  Hybride: "Hybride",
 };
 
 const transmissionDefaults: Record<string, string> = {
-  Automatique: "Automatic",
-  Manuelle: "Manual",
+  Automatique: "Automatique",
+  Manuelle: "Manuelle",
 };
 
 const formatTnd = (price: number) =>
   `${new Intl.NumberFormat("fr-TN", {
     maximumFractionDigits: 0,
   }).format(price)} TND`;
-
-const formatUsd = (price: number) =>
-  `${new Intl.NumberFormat("fr-TN", {
-    maximumFractionDigits: 2,
-  }).format(price)} USD`;
 
 function getErrorMessage(value: unknown): string | null {
   if (
@@ -57,39 +49,36 @@ function getErrorMessage(value: unknown): string | null {
 export default function VehiclePriceEstimateCard({
   vehicle,
 }: VehiclePriceEstimateCardProps) {
-  const [estimate, setEstimate] = useState<CarPriceEstimateResult | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const missingTechnicalFields =
+    vehicle.fiscalPower == null || vehicle.engineCapacity == null;
+  const [estimate, setEstimate] = useState<number | null>(null);
+  const [message, setMessage] = useState<string | null>(
+    missingTechnicalFields
+      ? "Ajoutez la puissance fiscale et la cylindrée pour obtenir une estimation."
+      : null,
+  );
+  const [isLoading, setIsLoading] = useState(!missingTechnicalFields);
 
   useEffect(() => {
     let cancelled = false;
 
-    const input: CarMarketEstimateInput = {
-      manufacturer: vehicle.manufacturer,
-      model: vehicle.model,
-      year: vehicle.year,
-      mileage: vehicle.mileage,
-      fuelType: fuelDefaults[vehicle.fuel] ?? vehicle.fuel,
-      gearboxType:
+    if (missingTechnicalFields) {
+      return;
+    }
+
+    const input = {
+      marque: vehicle.manufacturer,
+      modele: vehicle.model,
+      annee: vehicle.year,
+      kilometrage_km: vehicle.mileage,
+      carburant: fuelDefaults[vehicle.fuel] ?? vehicle.fuel,
+      boite_vitesses:
         transmissionDefaults[vehicle.transmission] ?? vehicle.transmission,
-      driveWheels: vehicle.priceEstimate?.driveWheels ?? null,
-      ...(vehicle.priceEstimate
-        ? {
-            levy: vehicle.priceEstimate.levy,
-            category: vehicle.priceEstimate.category,
-            leatherInterior: vehicle.priceEstimate.leatherInterior,
-            engineVolume: vehicle.priceEstimate.engineVolume,
-            turbo: vehicle.priceEstimate.turbo,
-            cylinders: vehicle.priceEstimate.cylinders,
-            doors: vehicle.priceEstimate.doors,
-            wheel: vehicle.priceEstimate.wheel,
-            color: vehicle.priceEstimate.color,
-            airbags: vehicle.priceEstimate.airbags,
-          }
-        : {}),
+      puissance_fiscale_cv: vehicle.fiscalPower,
+      cylindree_l: vehicle.engineCapacity,
     };
 
-    fetch("/api/car-price-estimate", {
+    fetch("/api/estimation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -102,11 +91,15 @@ export default function VehiclePriceEstimateCard({
               "Une estimation n’est pas disponible pour ce véhicule.",
           );
         }
-        if (!isCarPriceEstimateResult(result)) {
+        if (
+          typeof result !== "object" ||
+          result === null ||
+          typeof (result as { prix_dt?: unknown }).prix_dt !== "number"
+        ) {
           throw new Error("Le service a renvoyé une estimation invalide.");
         }
         if (!cancelled) {
-          setEstimate(result);
+          setEstimate((result as { prix_dt: number }).prix_dt);
         }
       })
       .catch((error: unknown) => {
@@ -131,7 +124,10 @@ export default function VehiclePriceEstimateCard({
     vehicle.fuel,
     vehicle.manufacturer,
     vehicle.mileage,
+    missingTechnicalFields,
     vehicle.model,
+    vehicle.engineCapacity,
+    vehicle.fiscalPower,
     vehicle.priceEstimate,
     vehicle.transmission,
     vehicle.year,
@@ -150,13 +146,10 @@ export default function VehiclePriceEstimateCard({
       ) : estimate ? (
         <>
           <p className="mt-1 text-2xl font-bold text-[#805064]">
-            {formatTnd(estimate.price)}
+            {formatTnd(estimate)}
           </p>
           <p className="mt-2 text-xs leading-5 text-[#66736d]">
-            Prédiction du modèle : {formatUsd(estimate.modelPrice)} (devise
-            supposée), convertie au taux de 1 USD = {estimate.exchangeRate} TND
-            du {estimate.exchangeRateDate}. Le modèle n’utilise pas le nom exact
-            du modèle du véhicule.
+            Cette estimation provient du modèle de prédiction connecté à l’application.
           </p>
         </>
       ) : (

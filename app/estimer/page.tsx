@@ -23,13 +23,7 @@ export default function EstimerVoiturePage() {
             estimation automatique avec le modèle prédictif.
           </p>
         </header>
-        <CarPriceEstimator
-          vehicle={null}
-          defaults={null}
-          defaultsError={
-            "Aucune caractéristique n’est présélectionnée. Renseignez tous les champs requis avant l’estimation."
-          }
-        />
+        <CarPriceEstimator vehicle={null} />
       </div>
     </div>
   );
